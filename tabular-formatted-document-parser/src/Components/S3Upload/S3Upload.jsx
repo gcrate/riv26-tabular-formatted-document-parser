@@ -164,7 +164,9 @@ class S3Upload extends Component {
         const {initiateProcessing, addProcessingStatus, updateProcessingStatus} = this.props;
         const {pageOption} = this.state;
         initiateProcessing();
-        const confidence = parseInt(document.getElementById("confidence").value);
+        const parsedConfidence = parseInt(document.getElementById("confidence").value, 10);
+        // An empty or non-numeric box gives NaN, which JSON.stringify turns into null.
+        const confidence = Number.isNaN(parsedConfidence) ? 50 : Math.min(100, Math.max(0, parsedConfidence));
         let pages = [];
         if (pageOption !== "all") {
             let pageInput = document.getElementById("pages").value.split(",");

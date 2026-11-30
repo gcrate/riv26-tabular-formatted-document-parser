@@ -14,6 +14,20 @@ logger = logging.getLogger()
 logger.setLevel(logging.INFO)
 
 DYNAMOTABLE= os.getenv('DYNAMO_TABLE_NAME')
+DEFAULT_CONFIDENCE = 50
+
+def parse_confidence(value):
+    '''
+    Return the confidence threshold as an int between 0 and 100.
+    Falls back to DEFAULT_CONFIDENCE when the value is missing or not a number
+    (the frontend sends null when the confidence box is empty).
+    '''
+    try:
+        confidence = int(float(value))
+    except (TypeError, ValueError):
+        logger.warning(f'Invalid confidence {value!r}, using default {DEFAULT_CONFIDENCE}')
+        return DEFAULT_CONFIDENCE
+    return max(0, min(100, confidence))
 
 def get_pages(pdf_path, pages, output_path):
     logger.info(f'Getting Pages {pages}')
@@ -210,7 +224,7 @@ def handler(event, context):
         elif(json_content["file_type"] == 'jpeg' or json_content["file_type"] == 'jpg' or json_content["file_type"] == 'png'):
             img_arr = [file_path]
         response = textract_img(img_arr)
-        table_csv = get_table_csv_results(response, int(json_content["confidence"]))
+        table_csv = get_table_csv_results(response, parse_confidence(json_content.get("confidence")))
         logger.info(table_csv)
         output_key = 'protected/'+ amplify_user + '/csv/' + json_content["keyName"] + '.csv'
         insert_into_s3(table_csv, bucket, output_key)
